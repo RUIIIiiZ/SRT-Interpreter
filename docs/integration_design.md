@@ -138,7 +138,7 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic -Iinclude src/*.cpp -o srt_interpreter.e
 2. T19/T20 的 CLI 命令测试已按上表实做并记录；待全链路可用后，应补充 `--show-tokens`/`--show-ast`/`--show-models` 的真实 Token、AST、Subt 输出与修改前后字幕、回读结果，作为报告「运行结果」部分的证据，不能用模拟截图替代。
 3. `--check-styles` 需在 `analyze` 之后才被调用，当前无法端到端演示；`parseStyles` 的行为已由 `test_style` 独立覆盖。
 4. 样式扩展按约定不做嵌套、大小写不敏感匹配与颜色表校验；`<>` 允许两属性均省略；非候选尖括号文字一律保留。
-5. 最终报告按 `README.md` 第 14 节建议结构汇总五人内容，PDF 以组号命名，组号待小组确认；教师要求程序代码，正文若只放关键代码，须附完整源码附录，不能仅以仓库链接替代。
+5. 最终报告按 `README.md` 第 14 节建议结构汇总五人内容，**组号已确认为 16，报告文件名为 `16.pdf`**；教师要求程序代码，正文若只放关键代码，须附完整源码附录，不能仅以仓库链接替代，按教师要求提交至 lixin@stu.edu.cn。
 
 ### 6.1 现阶段边界（E 不得越界）
 
@@ -155,7 +155,7 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic -Iinclude src/*.cpp -o srt_interpreter.e
 | C | `src/Models.cpp`、`src/Semantic.cpp`、`tests/test_semantic.cpp`、`docs/semantic_design.md` | `feat/semantic` |
 | D | `src/SRTReader.cpp`、`src/SRTWriter.cpp`、`src/SubtitleEditor.cpp`、`tests/test_editor.cpp`、`tests/test_writer.cpp`、`docs/editor_design.md` | `feat/editor` |
 
-合并顺序按规范第 13 节：优先 A/B/C，再 D，最后 E；E 的 PR 由至少一名其他成员审核。另需小组确认：组号（报告命名）、教师截止日（规范未指定，不把建议的七天当硬性要求）、接口冻结版本。
+合并顺序按规范第 13 节：优先 A/B/C，再 D，最后 E；E 的 PR 由至少一名其他成员审核。已确认：组号 16（报告命名为 `16.pdf`）。教师截止日经小组确认不作硬性约束，README 建议的七天进度不是教师要求。仍待小组确认：接口冻结版本、E 的 PR 审核人。
 
 ### 6.3 依赖解除后的验收命令
 
