@@ -1,0 +1,15 @@
+[PASS] T01_spec_example_token_stream (10 checks)
+[PASS] T02_body_is_byte_exact (14 checks)
+[PASS] T03_blank_lines_and_multiple_cues (25 checks)
+[PASS] T04_BOM_and_LF_CRLF_CR_equivalence (140 checks)
+[PASS] T05_whitespace_only_text_line_is_preserved (12 checks)
+[PASS] timeline_horizontal_whitespace_variants (20 checks)
+[PASS] T07_time_ranges_are_not_checked_by_lexer (10 checks)
+[PASS] empty_and_EOF_truncated_inputs_emit_EOF (55 checks)
+[PASS] blank_during_EXPECT_TIME_returns_to_EXPECT_INDEX (13 checks)
+[PASS] T06_index_errors_report_first_invalid_column (16 checks)
+[PASS] T06_time_and_arrow_errors_report_first_invalid_column (46 checks)
+[PASS] calls_are_repeatable_and_results_own_their_values (3 checks)
+[PASS] T24_teacher_original_data_all_tokens (9 checks)
+
+Summary: 13 passed, 0 failed tests; 373 explicit checks.
