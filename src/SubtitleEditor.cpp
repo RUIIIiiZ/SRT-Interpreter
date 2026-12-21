@@ -1,8 +1,26 @@
 #include "SubtitleEditor.h"
-#include <stdexcept>
+#include "Errors.h"
+#include "Semantic.h"
+
 namespace srt {
-std::vector<Subt> shiftSubtitles(const std::vector<Subt>&, std::int64_t) {
-    // TODO(D): implement according to the development specification.
-    throw std::logic_error("SubtitleEditor: not implemented");
+
+std::vector<Subt> shiftSubtitles(const std::vector<Subt>& items, std::int64_t deltaMs)
+{
+    std::vector<Subt> result = items;
+
+    for (auto& sub : result)
+    {
+        try
+        {
+            sub.begin = addTime(sub.begin, deltaMs);
+            sub.end   = addTime(sub.end, deltaMs);
+        }
+        catch (const SemanticError& e)
+        {
+            throw EditError("字幕 " + std::to_string(sub.id) + " 平移越界");
+        }
+    }
+    return result;
 }
-} // namespace srt
+
+}
