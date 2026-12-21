@@ -17,7 +17,7 @@ std::vector<Subt> shiftSubtitles(const std::vector<Subt>& items, std::int64_t de
         }
         catch (const SemanticError& e)
         {
-            throw EditError("字幕 " + std::to_string(sub.id) + " 平移越界");
+            throw EditError("字幕 " + std::to_string(sub.sid) + " 平移越界");
         }
     }
     return result;
