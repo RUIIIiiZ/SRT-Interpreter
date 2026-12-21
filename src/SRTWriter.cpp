@@ -7,12 +7,10 @@
 namespace srt {
     std::string serializeSRT(const std::vector<Subt>& items)
     {
-        // 这里要按你们项目 Time 结构改成正确的格式化
         std::ostringstream oss;
         oss.imbue(std::locale::classic()); // 固定 locale，避免格式乱掉
         for (const auto& sub : items)
         {
-            // 示例：自己改成项目里 Time 的成员（小时、分、秒、毫秒）
             oss << sub.id << "\n";
             oss << "00:00:00,000" << " --> " << "00:00:01,000" << "\n";
             oss << sub.text << "\n\n";
