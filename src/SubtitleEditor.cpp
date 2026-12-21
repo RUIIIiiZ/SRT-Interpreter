@@ -12,9 +12,8 @@ std::vector<Subt> shiftSubtitles(const std::vector<Subt>& items, std::int64_t de
     {
         try
         {
-            sub.begin = addTime(sub.begin, deltaMs);
-            sub.end   = addTime(sub.end, deltaMs);
-        }
+           sub.begin = srt::msToTime(srt::timeToMs(sub.begin) + deltaMs);
+sub.end   = srt::msToTime(srt::timeToMs(sub.end) + deltaMs);
         catch (const SemanticError& e)
         {
             throw EditError("字幕 " + std::to_string(sub.sid) + " 平移越界");
