@@ -100,9 +100,20 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic -Iinclude src/*.cpp -o srt_interpreter.e
 
 | 测试 | 结果 | 说明 |
 |---|---|---|
+2026-12-21 全量验收（本地已与 `origin/main` 同步，0 ahead/0 behind；g++ 10.3 C++17，`-Wall -Wextra -Wpedantic`，9 个目标全部编译成功无警告）：
+
+| 测试 | 结果 | 说明 |
+|---|---|---|
 | `test_contract` | 退出 0 | 冻结接口的函数签名、`Style` 默认值、`Subt` 默认值、`LexerError` 位置均一致 |
+| `test_lexer` | 退出 0 | 成员 A 的实现：13 组测试、373 项显式检查全部通过 |
+| `test_parser` | 退出 0 | 成员 B 的实现：22/22 测试组通过，含 10000 cue 大文档 |
 | `test_style` | 退出 0，`all checks passed` | T22/T23：14 组合法标签与空内容、21 组非法标签，全部验证具体异常类型 |
-| `test_integration` | 退出 77（SKIP） | 依赖的 `SRTReader`（成员 D）仍为骨架占位，`std::logic_error: SRTReader: not implemented`；属开发阶段显式跳过，非占位测试 |
+| `test_semantic` | 退出 77（SKIP） | 成员 C 的测试仍为占位 |
+| `test_editor` | 退出 77（SKIP） | 成员 D 的测试仍为占位（实现已合入） |
+| `test_writer` | 退出 77（SKIP） | 成员 D 的测试仍为占位（实现已合入） |
+| `test_integration` | 退出 77（SKIP） | 当前阻塞为成员 C 的 `Semantic: not implemented`；属开发阶段显式跳过，非占位测试 |
+
+结论：E 的代码与已合入的 A/B/D 组合无回归；最终验收的唯一阻塞是成员 C（语义实现 + 测试），另有成员 D 的两个测试待补。
 
 `test_style` 覆盖示例：`<font=3,\n color=red>sub\ntitle</f\nc>` → 单片段 `red/3`，正文 `sub\ntitle`；`< color=red>subtitle</fc>` → `red/5`；裸文本 → `black/5`；`<font=3>Hi</fc>` → `black/3`；`<>text</fc>` → `black/5`；属性任意顺序、颜色名含连字符、字号 `INT_MAX`、标签内空白无效而正文空白换行有效、`<i>` 等普通正文保留。非法用例包括孤立关闭标签、缺关闭标签、嵌套、重复属性、字号 0/负/非数字/溢出、未知属性、非法颜色名、逗号结尾、未闭合候选标签、大小写不匹配。
 
@@ -122,19 +133,19 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic -Iinclude src/*.cpp -o srt_interpreter.e
 | `--unknown` | 2 | `ArgumentError: unknown argument --unknown` |
 | `--input data/subtitle.srt --output data/subtitle.srt` | 2 | `input and output refer to the same path`，原文件未被覆盖 |
 | 输入/输出为同一硬链接 | 2 | `input and output refer to the same file`（`equivalent` 生效） |
-| `--input data/subtitle.srt --output output/result.srt --shift-ms 2000` | 1 | `Error: SRTReader: not implemented`（当前骨架阶段），`output/result.srt` 未生成 |
-| 同一命令 `--shift-ms -1000` | 1 | 同上，负数平移同样在读取环节失败，未生成输出 |
-| `--show-tokens --show-ast --show-models` | 1 | 演示开关不影响默认输出与错误行为，当前停在 `readSRT` |
-| `--check-styles` | 1 | 选做开关同样不改变核心链路，当前停在 `readSRT` |
+| `--input data/subtitle.srt --output output/result.srt --shift-ms 2000` | 1 | 12-17 骨架阶段为 `Error: SRTReader: not implemented`；12-21 A/B/D/E 合入后为 `Error: Semantic: not implemented`，`output/result.srt` 始终未生成 |
+| 同一命令 `--shift-ms -1000` | 1 | 同上，负数平移同样在语义分析环节失败，未生成输出 |
+| `--show-tokens --show-ast --show-models` | 1 | 演示开关不影响默认输出与错误行为，当前停在 `analyze`（`--show-tokens` 可正常输出 Token） |
+| `--check-styles` | 1 | 选做开关同样不改变核心链路，当前停在 `analyze` |
 | 上述失败命令指向已有 `output/sentinel.srt` | 1 | 哨兵内容 `SENTINEL` 保持不变，writer 未被调用 |
 
 全部命令执行后 `output/` 仍只有 `.gitkeep`，未产生任何输出文件或覆盖原始输入。
 
-注：教师原始文件含 `sid=21` 时间倒置，按规范上述平移命令最终应报 `SemanticError` 且不生成/覆盖输出；当前阶段因 D 的 `readSRT` 尚未合入，实测停止在读取环节。
+注：教师原始文件含 `sid=21` 时间倒置，按规范上述平移命令最终应报 `SemanticError` 且不生成/覆盖输出；当前实测因成员 C 的语义分析尚未实现，停止在 `analyze` 环节（`Error: Semantic: not implemented`）。但参数错误、同路径/硬链接保护、失败不覆盖输出等 CLI 合同行为已全链路验证通过。
 
 ## 6. 已知限制与待办
 
-1. A/B/C/D 的业务实现仍为骨架占位，`test_integration` 目前返回 77。其代码已包含 T18/T24/T25 的真实断言：独立合法临时字幕 +2000ms 平移与回读（编号、正文、顺序、时长逐项比对）、教师原始文件 1309 块词法/语法解析与 `sid=21` 语义异常定位。依赖模块合入后同一段断言会自动真实执行，无需改写。
+1. 截至 2026-12-21，A（PR #3）、B（PR #2）、D（实现经直接提交）、E（PR #1）已进入 `main`，组号 16 已随 README 合入。**剩余缺口：成员 C 的 `Models.cpp`/`Semantic.cpp` 仍是 stub、`semantic_design.md` 为空模板、`test_semantic.cpp` 占位；成员 D 的 `test_editor.cpp`/`test_writer.cpp` 仍是占位。** 因此 `test_integration` 返回 77，CLI 平移报 `Semantic: not implemented`。`test_integration` 已包含 T18/T24/T25 的真实断言：独立合法临时字幕 +2000ms 平移与回读（编号、正文、顺序、时长逐项比对）、教师原始文件 1309 块词法/语法解析与 `sid=21` 语义异常定位。依赖补齐后同一段断言会自动真实执行，无需改写。
 2. T19/T20 的 CLI 命令测试已按上表实做并记录；待全链路可用后，应补充 `--show-tokens`/`--show-ast`/`--show-models` 的真实 Token、AST、Subt 输出与修改前后字幕、回读结果，作为报告「运行结果」部分的证据，不能用模拟截图替代。
 3. `--check-styles` 需在 `analyze` 之后才被调用，当前无法端到端演示；`parseStyles` 的行为已由 `test_style` 独立覆盖。
 4. 样式扩展按约定不做嵌套、大小写不敏感匹配与颜色表校验；`<>` 允许两属性均省略；非候选尖括号文字一律保留。
@@ -148,19 +159,20 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic -Iinclude src/*.cpp -o srt_interpreter.e
 
 ### 6.2 需等待的依赖清单
 
-| 成员 | 待合入 `main` 的文件 | 分支 |
+| 成员 | 状态（2026-12-21） | 待补内容 |
 |---|---|---|
-| A | `src/Lexer.cpp`、`tests/test_lexer.cpp`、`docs/lexer_design.md` | `feat/lexer` |
-| B | `src/Parser.cpp`、`tests/test_parser.cpp`、`docs/parser_design.md` | `feat/parser` |
-| C | `src/Models.cpp`、`src/Semantic.cpp`、`tests/test_semantic.cpp`、`docs/semantic_design.md` | `feat/semantic` |
-| D | `src/SRTReader.cpp`、`src/SRTWriter.cpp`、`src/SubtitleEditor.cpp`、`tests/test_editor.cpp`、`tests/test_writer.cpp`、`docs/editor_design.md` | `feat/editor` |
+| A | 已合入（PR #3） | 无 |
+| B | 已合入（PR #2） | 无 |
+| C | ❌ 未交付 | `src/Models.cpp`、`src/Semantic.cpp`、`tests/test_semantic.cpp`、`docs/semantic_design.md` |
+| D | 实现已进 main（直接提交） | `tests/test_editor.cpp`、`tests/test_writer.cpp`；`docs/editor_design.md` 仍为模板开头 |
+| E | 已合入（PR #1） | 无 |
 
-合并顺序按规范第 13 节：优先 A/B/C，再 D，最后 E；E 的 PR 由至少一名其他成员审核。已确认：组号 16（报告命名为 `16.pdf`）。教师截止日经小组确认不作硬性约束，README 建议的七天进度不是教师要求。仍待小组确认：接口冻结版本、E 的 PR 审核人。
+按规范第 13 节 E 应最后合入，PR #1 已于 2026-12-21 08:26 UTC 完成合并（早于 C，属实际情况与建议顺序的偏差，不影响接口一致性）。已确认：组号 16（报告命名 `16.pdf`）；教师截止日不作硬性约束。仍待小组确认：接口冻结版本。
 
 ### 6.3 依赖解除后的验收命令
 
 ```sh
-git fetch origin && git switch feat/integration && git merge origin/main
+git fetch origin && git switch main && git merge --ff-only origin/main
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build --config Debug
 ctest --test-dir build -C Debug --output-on-failure
