@@ -1,51 +1,71 @@
 #include "SRTWriter.h"
 #include "Errors.h"
+
+#include <cstddef>
 #include <fstream>
-#include <sstream>
-#include <locale>
 #include <iomanip>
+#include <ios>
+#include <locale>
+#include <ostream>
+#include <sstream>
+#include <string>
 
 namespace srt {
+namespace {
 
-static std::string formatTime(const Time& t)
-{
-    std::stringstream ss;
-    ss << std::setfill('0')
-       << std::setw(2) << t.hour << ":"
-       << std::setw(2) << t.minute << ":"
-       << std::setw(2) << t.second << ","
-       << std::setw(3) << t.msecond;
-    return ss.str();
+void writeTime(std::ostream& stream, const Time& time) {
+    // The calling stream uses the classic locale for all numeric fields.
+    stream << std::setfill('0')
+           << std::setw(2) << time.hour << ':'
+           << std::setw(2) << time.minute << ':'
+           << std::setw(2) << time.second << ','
+           << std::setw(3) << time.msecond;
 }
 
-std::string serializeSRT(const std::vector<Subt>& items)
-{
-    std::stringstream oss;
-    oss.imbue(std::locale("C"));
+} // namespace
 
-    for (const auto& sub : items)
-    {
-        oss << sub.sid << "\n";
-        oss << formatTime(sub.begin) << " --> " << formatTime(sub.end) << "\n";
-        oss << sub.content << "\n\n";
+std::string serializeSRT(const std::vector<Subt>& items) {
+    std::ostringstream output;
+    output.imbue(std::locale::classic());
+
+    for (std::size_t i = 0; i < items.size(); ++i) {
+        const auto& sub = items[i];
+        if (i != 0) {
+            output << '\n'; // Exactly one empty line between cues.
+        }
+        output << sub.sid << '\n';
+        writeTime(output, sub.begin);
+        output << " --> ";
+        writeTime(output, sub.end);
+        output << '\n' << sub.content << '\n'; // Exactly one final LF.
     }
-    return oss.str();
+    return output.str();
 }
 
-void writeSRT(const std::vector<Subt>& items, const std::filesystem::path& path)
-{
-    std::string data = serializeSRT(items);
-    std::ofstream out(path, std::ios::binary);
-    if (!out)
-    {
-        throw IOError("写入失败：" + path.string());
-    }
-    out << data;
-    out.flush();
-    if (!out.good())
-    {
-        throw IOError("文件写入出错");
+void writeSRT(const std::vector<Subt>& items, const std::filesystem::path& path) {
+    // Finish serialization before opening (and possibly truncating) the file.
+    const std::string data = serializeSRT(items);
+    const std::string pathText = path.u8string();
+    try {
+        std::ofstream output(path, std::ios::binary | std::ios::trunc);
+        if (!output.is_open()) {
+            throw IOError("Cannot open subtitle output: " + pathText);
+        }
+        output << data;
+        if (!output) {
+            throw IOError("Cannot write subtitle output: " + pathText);
+        }
+        output.flush();
+        if (!output) {
+            throw IOError("Cannot flush subtitle output: " + pathText);
+        }
+        output.close();
+        if (output.fail()) {
+            throw IOError("Cannot close subtitle output: " + pathText);
+        }
+    } catch (const std::ios_base::failure& error) {
+        throw IOError("Cannot write subtitle output: " + pathText + ": " + error.what());
     }
 }
 
-}
+} // namespace srt
